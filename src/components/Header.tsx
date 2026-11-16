@@ -103,11 +103,27 @@ const Header = () => {
             </Button>
           </div>
 
-          {/* Tablet & Mobile: keep the primary Live Projects journey visible */}
+          {/* Tablet & Mobile: keep key destinations and the Explore menu easy to reach */}
           <div className="xl:hidden flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-1">
+              {navItems.filter((item) => ["Live Projects", "Trending Skillsets", "Find Teammates"].includes(item.label)).map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs lg:text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 ${
+                    item.isHighlighted
+                      ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
+                      : "text-foreground/80 hover:bg-secondary hover:text-primary"
+                  }`}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </a>
+              ))}
+            </div>
             <a
               href="/live-projects"
-              className="flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-md transition-all hover:shadow-lg"
+              className="md:hidden flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-md transition-all hover:shadow-lg"
             >
               <Rocket className="h-4 w-4" aria-hidden="true" />
               <span>Live Projects</span>
@@ -119,10 +135,10 @@ const Header = () => {
               onClick={toggleMenu}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-menu"
-              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              aria-label={isMenuOpen ? "Close Explore menu" : "Open Explore menu"}
             >
               {isMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
-              <span className="font-semibold">{isMenuOpen ? "Close" : "Menu"}</span>
+              <span className="font-semibold">{isMenuOpen ? "Close" : "Explore"}</span>
             </Button>
           </div>
         </div>
