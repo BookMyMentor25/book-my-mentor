@@ -1,3 +1,4 @@
 # Task Roadmap
-- [x] Replace the mobile/tablet “Menu” label with “Explore” and surface Trending Skillsets and Find Teammates beside the existing Live Projects navigation on tablet and laptop widths.
-- [x] Verify the navigation remains legible and uncluttered at phone, tablet, laptop, and desktop widths.
+- [ ] Fix confirmed high-risk RLS exposures and align access rules with the user-facing quiz, teammate, inquiry, and coupon flows.
+- [ ] Audit and align major front-end/backend data flows across the platform; close confirmed checkout and subscription mismatches.
+- [ ] Verify UNSTOP is active immediately with its ₹2,000 discount and no expiry.
