@@ -67,20 +67,10 @@ const LiveProjectSubscription = () => {
     if (!code) return;
     setCouponLoading(true);
     try {
-      const { data: allowed } = await supabase.from("lp_coupon_allowlist" as any).select("coupon_code").eq("coupon_code", code.toUpperCase()).maybeSingle();
-      if (!allowed) {
-        toast({ title: "Not applicable", description: "This code is not applicable to the Live Projects plan.", variant: "destructive" });
-        return;
-      }
-      const { data, error } = await supabase.rpc("validate_coupon", { input_code: code });
+      const { data, error } = await supabase.rpc("validate_coupon_for_product", { input_code: code, product: "live_project_subscription" });
       if (error) throw error;
       const result = (data as any)?.[0];
       if (!result?.is_valid) {
-        toast({ title: "Not applicable", description: "This code is not applicable to the Live Projects plan.", variant: "destructive" });
-        return;
-      }
-      const { data: meta } = await supabase.from("coupons").select("applies_to").ilike("coupon_code", code).maybeSingle();
-      if ((meta as any)?.applies_to && (meta as any).applies_to !== "live_project_subscription") {
         toast({ title: "Not applicable", description: "This code is not applicable to the Live Projects plan.", variant: "destructive" });
         return;
       }

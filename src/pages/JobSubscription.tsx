@@ -95,42 +95,13 @@ const JobSubscription = () => {
     setCouponLoading(true);
     try {
       // Validate coupon via backend function
-      const { data, error } = await supabase.rpc('validate_coupon', { input_code: couponCode.trim() });
+      const { data, error } = await supabase.rpc('validate_coupon_for_product', { input_code: couponCode.trim(), product: 'job_subscription' });
       if (error) throw error;
       const result = data?.[0];
       if (!result?.is_valid) {
         toast({ title: "Invalid Coupon", description: result?.error_message || "This coupon code is not valid.", variant: "destructive" });
         setCouponLoading(false);
         return;
-      }
-
-      // Check applies_to — must be 'job_subscription'
-      const { data: couponData } = await (supabase
-        .from('coupons' as any)
-        .select('applies_to, is_reusable')
-        .ilike('coupon_code', couponCode.trim())
-        .maybeSingle());
-
-      if ((couponData as any)?.applies_to && (couponData as any).applies_to !== 'job_subscription') {
-        toast({ title: "Not Applicable", description: "This coupon is not valid for Jobs & Internships subscription.", variant: "destructive" });
-        setCouponLoading(false);
-        return;
-      }
-
-      // Check one-time usage per user
-      if ((couponData as any)?.is_reusable === false) {
-        const { data: usageData } = await (supabase
-          .from('job_subscription_coupon_usage' as any)
-          .select('id')
-          .eq('user_id', user.id)
-          .ilike('coupon_code', couponCode.trim())
-          .maybeSingle());
-
-        if (usageData) {
-          toast({ title: "Already Used", description: "You have already used this coupon code.", variant: "destructive" });
-          setCouponLoading(false);
-          return;
-        }
       }
 
       const discountAmt = Math.round((result.discount_percent / 100) * ORIGINAL_PRICE) + (result.discount_amount || 0);
@@ -173,13 +144,6 @@ const JobSubscription = () => {
 
     setNotifyingAdmin(true);
     try {
-      // Record coupon usage if applied
-      if (appliedCoupon) {
-        await (supabase
-          .from('job_subscription_coupon_usage' as any)
-          .insert({ user_id: user.id, coupon_code: appliedCoupon.code }));
-      }
-
       await supabase.functions.invoke('notify-payment-claim', {
         body: {
           user_email: user.email,

@@ -98,8 +98,10 @@ export const useCheckout = () => {
     
     try {
       // Validate coupon using the database function
-      const { data, error } = await supabase
-        .rpc('validate_coupon', { input_code: formData.couponCode.trim() });
+      const { data, error } = await supabase.rpc('validate_coupon_for_product', {
+        input_code: formData.couponCode.trim(),
+        product: 'courses',
+      });
 
       if (error) {
         console.error('Coupon validation error:', error);
@@ -117,22 +119,6 @@ export const useCheckout = () => {
         toast({
           title: "Invalid Coupon",
           description: result?.error_message || "The coupon code you entered is not valid.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Check if coupon is restricted to job_subscription only
-      const { data: couponMeta } = await supabase
-        .from('coupons' as any)
-        .select('applies_to')
-        .ilike('coupon_code', formData.couponCode.trim())
-        .maybeSingle();
-
-      if ((couponMeta as any)?.applies_to === 'job_subscription') {
-        toast({
-          title: "Not Applicable",
-          description: "This coupon is only valid for Jobs & Internships subscription, not course purchases.",
           variant: "destructive",
         });
         return;
@@ -274,8 +260,8 @@ export const useCheckout = () => {
             customerName: formData.name,
             customerPhone: formData.phone,
             courseName: course,
-            orderAmount: parseInt(originalPrice.replace(/[₹,]/g, '')) * 100,
-            discountAmount: orderData.discount_amount,
+            orderAmount: result.amount + result.discount_amount,
+            discountAmount: result.discount_amount,
             couponApplied: appliedCoupon?.code,
             address: formData.address || undefined,
             city: formData.city || undefined,

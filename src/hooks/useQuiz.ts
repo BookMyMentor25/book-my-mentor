@@ -12,7 +12,6 @@ export interface QuizQuestion {
   quiz_id: string;
   question_text: string;
   options: QuizOption[];
-  correct_option_id: string;
   points: number;
   order_index: number;
 }
@@ -36,7 +35,7 @@ export interface QuizAttempt {
   score: number | null;
   total_points: number | null;
   passed: boolean | null;
-  answers: { question_id: string; selected_option_id: string; is_correct: boolean }[] | null;
+  answers: { question_id: string; selected_option_id: string; is_correct: boolean; correct_option_id?: string }[] | null;
   isGuest?: boolean; // Flag for guest attempts stored locally
 }
 
@@ -86,11 +85,7 @@ export const useQuizQuestions = (quizId: string | undefined) => {
     queryKey: ['quiz-questions', quizId],
     queryFn: async () => {
       if (!quizId) return [];
-      const { data, error } = await supabase
-        .from('quiz_questions')
-        .select('*')
-        .eq('quiz_id', quizId)
-        .order('order_index', { ascending: true });
+      const { data, error } = await supabase.rpc('get_quiz_questions', { p_quiz_id: quizId });
 
       if (error) throw error;
       return (data || []).map(q => ({
@@ -183,70 +178,35 @@ export const useSubmitQuiz = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      attemptId,
-      answers,
-      score,
-      totalPoints,
-      passed,
-    }: {
+    mutationFn: async ({ attemptId, quizId, answers }: {
       attemptId: string;
-      answers: { question_id: string; selected_option_id: string; is_correct: boolean }[];
-      score: number;
-      totalPoints: number;
-      passed: boolean;
+      quizId: string;
+      answers: { question_id: string; selected_option_id: string }[];
     }) => {
-      // Check if this is a guest attempt
+      let grade: { score: number; total_points: number; passed: boolean; answers: QuizAttempt['answers'] };
       if (attemptId.startsWith('guest_') || !user?.id) {
-        // Update local storage for guest
+        const { data, error } = await supabase.rpc('grade_guest_quiz', { p_quiz_id: quizId, p_answers: answers });
+        if (error) throw error;
+        grade = data as typeof grade;
         const guestAttempts = getGuestAttempts();
         const attemptIndex = guestAttempts.findIndex(a => a.id === attemptId);
-        
         if (attemptIndex !== -1) {
           guestAttempts[attemptIndex] = {
             ...guestAttempts[attemptIndex],
             completed_at: new Date().toISOString(),
-            answers,
-            score,
-            total_points: totalPoints,
-            passed,
+            answers: grade.answers,
+            score: grade.score,
+            total_points: grade.total_points,
+            passed: grade.passed,
           };
           saveGuestAttempts(guestAttempts);
-          return guestAttempts[attemptIndex];
         }
-        
-        // If not found in localStorage, create new completed attempt
-        const newAttempt: QuizAttempt = {
-          id: attemptId,
-          quiz_id: '',
-          user_id: 'guest',
-          started_at: new Date().toISOString(),
-          completed_at: new Date().toISOString(),
-          answers,
-          score,
-          total_points: totalPoints,
-          passed,
-          isGuest: true,
-        };
-        return newAttempt;
+      } else {
+        const { data, error } = await supabase.rpc('submit_quiz_attempt', { p_attempt_id: attemptId, p_answers: answers });
+        if (error) throw error;
+        grade = data as typeof grade;
       }
-      
-      // For authenticated users, update database
-      const { data, error } = await supabase
-        .from('quiz_attempts')
-        .update({
-          completed_at: new Date().toISOString(),
-          answers: answers,
-          score,
-          total_points: totalPoints,
-          passed,
-        })
-        .eq('id', attemptId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data as QuizAttempt;
+      return { quiz_id: quizId, result: grade };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['quiz-attempts', data.quiz_id] });

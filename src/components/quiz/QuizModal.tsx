@@ -20,7 +20,7 @@ const QuizModal = ({ open, onOpenChange, quiz, questions, attempt }: QuizModalPr
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [timeLeft, setTimeLeft] = useState(quiz.time_limit_minutes * 60);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [results, setResults] = useState<{ score: number; total: number; passed: boolean } | null>(null);
+  const [results, setResults] = useState<{ score: number; total: number; passed: boolean; answers: NonNullable<QuizAttempt['answers']> } | null>(null);
 
   const submitQuiz = useSubmitQuiz();
 
@@ -30,34 +30,22 @@ const QuizModal = ({ open, onOpenChange, quiz, questions, attempt }: QuizModalPr
     const answerResults = questions.map(q => ({
       question_id: q.id,
       selected_option_id: answers[q.id] || '',
-      is_correct: answers[q.id] === q.correct_option_id,
     }));
 
-    const score = answerResults.filter(a => a.is_correct).reduce((sum, a) => {
-      const q = questions.find(q => q.id === a.question_id);
-      return sum + (q?.points || 0);
-    }, 0);
-
-    const totalPoints = questions.reduce((sum, q) => sum + q.points, 0);
-    const percentage = Math.round((score / totalPoints) * 100);
-    const passed = percentage >= quiz.passing_score;
-
     try {
-      await submitQuiz.mutateAsync({
+      const response = await submitQuiz.mutateAsync({
         attemptId: attempt.id,
+        quizId: quiz.id,
         answers: answerResults,
-        score,
-        totalPoints,
-        passed,
       });
-
-      setResults({ score, total: totalPoints, passed });
+      const grade = response.result;
+      setResults({ score: grade.score, total: grade.total_points, passed: grade.passed, answers: grade.answers || [] });
       setIsSubmitted(true);
-      toast.success(passed ? 'Congratulations! You passed!' : 'Quiz completed. Keep practicing!');
+      toast.success(grade.passed ? 'Congratulations! You passed!' : 'Quiz completed. Keep practicing!');
     } catch (error) {
       toast.error('Failed to submit quiz');
     }
-  }, [answers, attempt.id, isSubmitted, questions, quiz.passing_score, submitQuiz]);
+  }, [answers, attempt.id, isSubmitted, questions, quiz.id, submitQuiz]);
 
   useEffect(() => {
     if (!open || isSubmitted) return;
@@ -132,17 +120,18 @@ const QuizModal = ({ open, onOpenChange, quiz, questions, attempt }: QuizModalPr
 
             <div className="space-y-3">
               {questions.map((q, idx) => {
-                const userAnswer = answers[q.id];
-                const isCorrect = userAnswer === q.correct_option_id;
+                const graded = results.answers.find((a) => a.question_id === q.id);
+                const userAnswer = graded?.selected_option_id || answers[q.id];
+                const isCorrect = graded?.is_correct ?? false;
                 return (
                   <div key={q.id} className={`p-3 rounded border ${isCorrect ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
                     <p className="font-medium text-sm">Q{idx + 1}: {q.question_text}</p>
                     <p className="text-xs mt-1">
                       Your answer: {q.options.find(o => o.id === userAnswer)?.text || 'Not answered'}
                     </p>
-                    {!isCorrect && (
+                    {!isCorrect && graded?.correct_option_id && (
                       <p className="text-xs text-green-600 mt-1">
-                        Correct: {q.options.find(o => o.id === q.correct_option_id)?.text}
+                        Correct: {q.options.find(o => o.id === graded.correct_option_id)?.text}
                       </p>
                     )}
                   </div>

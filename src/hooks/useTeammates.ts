@@ -34,12 +34,14 @@ export const useTeammateProfiles = () => {
   return useQuery({
     queryKey: ["teammate-profiles"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("live_project_teammate_profiles")
-        .select("*, courses ( title )")
-        .order("created_at", { ascending: false });
+      const { data, error } = await supabase.rpc("list_teammate_profiles");
       if (error) throw error;
-      return (data || []) as unknown as TeammateProfile[];
+      return (data || []).map((profile: any) => ({
+        ...profile,
+        contact_email: "",
+        contact_phone: null,
+        courses: profile.course_title ? { title: profile.course_title } : null,
+      })) as TeammateProfile[];
     },
     enabled: !!user,
   });

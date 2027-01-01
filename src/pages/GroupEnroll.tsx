@@ -126,28 +126,13 @@ const GroupEnroll = () => {
     if (!code) return;
     setValidating(true);
     try {
-      const { data, error } = await supabase.rpc("validate_coupon", { input_code: code });
+      const { data, error } = await supabase.rpc("validate_coupon_for_product", { input_code: code, product: "courses" });
       if (error) throw error;
       const result = data?.[0];
       if (!result || !result.is_valid) {
         toast({
           title: "Invalid Code",
           description: result?.error_message || "This referral/coupon code is not valid.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const { data: meta } = await supabase
-        .from("coupons")
-        .select("applies_to")
-        .ilike("coupon_code", code)
-        .maybeSingle();
-
-      if ((meta as any)?.applies_to === "job_subscription") {
-        toast({
-          title: "Not Applicable",
-          description: "This code works only for the Jobs & Internships plan.",
           variant: "destructive",
         });
         return;

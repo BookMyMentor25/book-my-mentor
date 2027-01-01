@@ -804,7 +804,9 @@ export type Database = {
       job_subscriptions: {
         Row: {
           amount: number
+          coupon_applied: string | null
           created_at: string
+          discount_amount: number
           expires_at: string
           id: string
           order_id: string | null
@@ -817,7 +819,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount?: number
+          coupon_applied?: string | null
           created_at?: string
+          discount_amount?: number
           expires_at?: string
           id?: string
           order_id?: string | null
@@ -829,7 +833,9 @@ export type Database = {
         }
         Update: {
           amount?: number
+          coupon_applied?: string | null
           created_at?: string
+          discount_amount?: number
           expires_at?: string
           id?: string
           order_id?: string | null
@@ -1589,6 +1595,26 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_coupon_discount: {
+        Args: {
+          p_base_amount: number
+          p_code: string
+          p_product: string
+          p_user_id: string
+        }
+        Returns: number
+      }
+      get_quiz_questions: {
+        Args: { p_quiz_id: string }
+        Returns: {
+          id: string
+          options: Json
+          order_index: number
+          points: number
+          question_text: string
+          quiz_id: string
+        }[]
+      }
       has_live_project_access: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: { user_uuid: string }; Returns: boolean }
       list_live_projects: {
@@ -1614,6 +1640,28 @@ export type Database = {
           unlocked: boolean
         }[]
       }
+      list_teammate_profiles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          about: string
+          availability: string
+          city: string
+          course_id: string
+          course_title: string
+          created_at: string
+          display_name: string
+          experience_level: string
+          headline: string
+          id: string
+          join_requests_count: number
+          linkedin_url: string
+          preferred_domain: string
+          skills: string[]
+          status: string
+          user_id: string
+          views_count: number
+        }[]
+      }
       live_project_domain_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1628,8 +1676,22 @@ export type Database = {
           success: boolean
         }[]
       }
+      submit_quiz_attempt: {
+        Args: { p_answers: Json; p_attempt_id: string }
+        Returns: Json
+      }
       validate_coupon: {
         Args: { input_code: string }
+        Returns: {
+          discount_amount: number
+          discount_percent: number
+          discount_type: string
+          error_message: string
+          is_valid: boolean
+        }[]
+      }
+      validate_coupon_for_product: {
+        Args: { input_code: string; product: string }
         Returns: {
           discount_amount: number
           discount_percent: number
